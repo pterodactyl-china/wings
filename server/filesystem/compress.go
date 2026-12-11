@@ -31,7 +31,7 @@ import (
 // and the compressed file will be placed at that location named
 // `archive-{date}.tar.gz`.
 func (fs *Filesystem) CompressFiles(dir string, paths []string) (ufs.FileInfo, error) {
-	a := &Archive{Filesystem: fs, BaseDirectory: dir, Files: paths}
+	a := &Archive{Filesystem: fs, BaseDirectory: dir, Files: paths, SkipDenylisted: true}
 	name := fmt.Sprintf("archive-%s", strings.ReplaceAll(time.Now().Format(time.RFC3339), ":", ""))
 
 	// Never write into an existing file, such as an archive created by another
@@ -97,6 +97,10 @@ func (fs *Filesystem) SpaceAvailableForDecompression(ctx context.Context, dir st
 	}
 	defer f.Close()
 
+	if isLzip(f) {
+		return newFilesystemError(ErrCodeUnknownArchive, archives.NoMatch)
+	}
+
 	format, _, err := archives.Identify(ctx, filepath.Base(file), f)
 	if err != nil && !errors.Is(err, archives.NoMatch) {
 		return err
@@ -161,6 +165,13 @@ func (fs *Filesystem) SpaceAvailableForDecompression(ctx context.Context, dir st
 	return newFilesystemError(ErrCodeUnknownArchive, archives.NoMatch)
 }
 
+// isLzip reports whether the file starts with the lzip magic number.
+func isLzip(r io.ReaderAt) bool {
+	var magic [4]byte
+	n, _ := r.ReadAt(magic[:], 0)
+	return n == len(magic) && string(magic[:]) == "LZIP"
+}
+
 // DecompressFile will decompress a file in a given directory by using the
 // archiver tool to infer the file type and go from there. This will walk over
 // all the files within the given archive and ensure that there is not a
@@ -172,6 +183,10 @@ func (fs *Filesystem) DecompressFile(ctx context.Context, dir string, file strin
 		return err
 	}
 	defer f.Close()
+
+	if isLzip(f) {
+		return newFilesystemError(ErrCodeUnknownArchive, archives.NoMatch)
+	}
 
 	// Identify the type of archive we are dealing with.
 	format, input, err := archives.Identify(ctx, filepath.Base(file), f)
