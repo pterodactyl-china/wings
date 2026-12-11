@@ -5,11 +5,11 @@ import (
 )
 
 var (
-	ErrIsRunning            = errors.New("server is running")
-	ErrSuspended            = errors.New("server is currently in a suspended state")
-	ErrServerIsInstalling   = errors.New("server is currently installing")
-	ErrServerIsTransferring = errors.New("server is currently being transferred")
-	ErrServerIsRestoring    = errors.New("server is currently being restored")
+	ErrIsRunning            = errors.New("服务器已在运行")
+	ErrSuspended            = errors.New("服务器当前已被暂停")
+	ErrServerIsInstalling   = errors.New("服务器当前正在安装")
+	ErrServerIsTransferring = errors.New("服务器当前正在转移")
+	ErrServerIsRestoring    = errors.New("服务器当前正在恢复备份")
 )
 
 type crashTooFrequent struct{}
